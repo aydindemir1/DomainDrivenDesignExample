@@ -1,15 +1,110 @@
 ﻿using DomainDrivenDesignExample.API.SharedKernels;
+using DomainDrivenDesignExample.API.SharedKernels.ValueObjects;
 
 namespace DomainDrivenDesignExample.API.BoundedContexts.Ticketing
 {
+    public enum TicketIssuanceStatus
+    {
+        Created,
+        Confirmed,
+        Cancelled
+    }
+
     public class TicketIssuance : AggregateRoot<Guid>
     {
-        public decimal TotalPrice { get; set; }
+        private const int MaxTicketsPerPurchase = 10;
 
-        public Guid CustomerId { get; set; }
+        private readonly List<Ticket> _ticketList = [];
+
+        private TicketIssuance()
+        {
+        }
+
+        public TicketIssuance(Guid scheduleId, CustomerId customerId, DateOnly screeningDate)
+        {
+            Id = Guid.CreateVersion7();
+            ScheduledMovieShowId = scheduleId;
+            CustomerId = customerId;
+            ScreeningDate = screeningDate;
+            Status = TicketIssuanceStatus.Created;
+        }
 
 
-        //Navigation property
-        public List<Ticket> Tickets { get; set; }
+        public CustomerId CustomerId { get; }
+        public Guid ScheduledMovieShowId { get; }
+        public DateOnly ScreeningDate { get; private set; }
+
+        //TODO:  değerlendireceğiz bu property.
+        //public decimal TotalPrice { get; private set; }
+
+        public bool IsDiscountApplied { get; private set; }
+
+        public TicketIssuanceStatus Status { get; private set; }
+
+        public virtual IReadOnlyCollection<Ticket> TicketList => _ticketList.AsReadOnly();
+
+        public void Confirm()
+        {
+            Status = TicketIssuanceStatus.Confirmed;
+        }
+
+        public void Cancel()
+        {
+            Status = TicketIssuanceStatus.Cancelled;
+        }
+
+        public void AddTicket(SeatPosition seatPosition, Price price)
+        {
+            //if (_ticketList.Count >= MaxTicketsPerPurchase)
+            //    throw new BusinessException(ErrorCodes.MaxTicketsExceeded).AddData(MaxTicketsPerPurchase);
+
+            //if (_ticketList.Any(t => t.SeatPosition == seatPosition))
+            //    throw new BusinessException(ErrorCodes.DuplicateSeat).AddData(seatPosition.Row)
+            //        .AddData(seatPosition.Number);
+            _ticketList.Add(new Ticket(seatPosition, price));
+            ApplyBulkDiscountIfEligible();
+        }
+
+        public void RemoveTicket(SeatPosition seatPosition)
+        {
+            var ticket = _ticketList.FirstOrDefault(t => t.SeatPosition == seatPosition);
+            //if (ticket is null)
+            //    throw new BusinessException(ErrorCodes.TicketNotFound).AddData(seatPosition.Row)
+            //        .AddData(seatPosition.Number);
+
+            _ticketList.Remove(ticket);
+            //AddDomainEvent(new TicketReleasedEvent(ticket.Id));
+
+            ApplyBulkDiscountIfEligible();
+        }
+
+
+        private void ApplyBulkDiscountIfEligible()
+        {
+            IsDiscountApplied = _ticketList.Count >= 3;
+        }
+
+        public Price GetTotalPrice()
+        {
+            var baseTotal = _ticketList
+                .Select(t => t.Price)
+                .Aggregate((total, next) => total + next);
+
+            if (!IsDiscountApplied) return baseTotal;
+
+            var discountMultiplier = 0.9m; // 10% off
+            return new Price(baseTotal.Amount * discountMultiplier, baseTotal.Currency);
+        }
+
+        public void MarkTicketsAsUsed()
+        {
+            foreach (var ticket in _ticketList) ticket.MarkAsUsed();
+            //AddDomainEvent(new TicketUsedEvent(ticket.Id, CustomerId!.Value, DateTime.UtcNow));
+        }
+
+        public bool HasTicketForSeat(SeatPosition seatPosition)
+        {
+            return _ticketList.Any(t => t.SeatPosition == seatPosition);
+        }
     }
 }

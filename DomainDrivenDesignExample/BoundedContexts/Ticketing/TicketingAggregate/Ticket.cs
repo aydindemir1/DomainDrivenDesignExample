@@ -5,10 +5,59 @@ namespace DomainDrivenDesignExample.API.BoundedContexts.Ticketing
 {
     public class Ticket : BaseEntity<Guid>
     {
-        public Price Price { get; set; } = null!;
+        public Ticket(SeatPosition seatPosition, Price price)
+        {
+            Id = Guid.CreateVersion7();
+            SeatPosition = seatPosition;
+            Price = price;
+            TicketCode = GenerateTicketCode();
+            IsUsed = false;
+        }
+
+        private Ticket()
+        {
+        }
 
 
-        //own type
-        // Id, UserId,  Money, Currency
+        public SeatPosition SeatPosition { get; }
+        public Price Price { get; }
+
+        public string TicketCode { get; }
+        public bool IsUsed { get; private set; }
+
+        public DateTime? UsedAt { get; private set; }
+
+        public virtual TicketIssuance TicketIssuance { get; private set; }
+
+
+        public bool CanBeUsed()
+        {
+            return !IsUsed;
+        }
+
+        public string GetTicketInfo()
+        {
+            return $"Ticket: {TicketCode}, Seat: {SeatPosition}, Price: {Price}";
+        }
+
+        private static string GenerateTicketCode()
+        {
+            const string chars = "abcdefghijklmnopqrstuvwxyz";
+            var random = new Random();
+
+            return new string(Enumerable.Range(0, 6)
+                .Select(_ => chars[random.Next(chars.Length)])
+                .ToArray());
+        }
+
+        public void MarkAsUsed()
+        {
+            //if (IsUsed)
+            //    throw new BusinessException(ErrorCodes.TicketAlreadyUsed)
+            //        .AddData(TicketCode);
+
+            IsUsed = true;
+            UsedAt = DateTime.UtcNow;
+        }
     }
 }
