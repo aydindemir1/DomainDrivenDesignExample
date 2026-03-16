@@ -1,6 +1,10 @@
 using DomainDrivenDesignExample.API.Endpoints.Ticketing;
+using DomainDrivenDesignExample.API.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddPersistence(builder.Configuration);
 
 builder.AddServiceDefaults();
 
