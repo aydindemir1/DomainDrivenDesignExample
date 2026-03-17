@@ -62,6 +62,7 @@ namespace DomainDrivenDesignExample.API.BoundedContexts.Ticketing
             //    throw new BusinessException(ErrorCodes.DuplicateSeat).AddData(seatPosition.Row)
             //        .AddData(seatPosition.Number);
             _ticketList.Add(new Ticket(seatPosition, price));
+            var number = _ticketList.Count();
             ApplyBulkDiscountIfEligible();
         }
 

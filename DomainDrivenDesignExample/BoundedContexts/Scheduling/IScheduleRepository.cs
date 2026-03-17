@@ -1,6 +1,8 @@
-﻿namespace DomainDrivenDesignExample.API.BoundedContexts.Scheduling
+﻿using DomainDrivenDesignExample.API.SharedKernels.Repositories;
+
+namespace DomainDrivenDesignExample.API.BoundedContexts.Scheduling
 {
-    public interface IScheduleRepository
+    public interface IScheduleRepository : IGenericRepository<Schedule>
     {
     }
 }

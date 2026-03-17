@@ -19,10 +19,9 @@ namespace DomainDrivenDesignExample.API.BoundedContexts.Ticketing
         }
 
 
-        public SeatPosition SeatPosition { get; }
-        public Price Price { get; }
-
-        public string TicketCode { get; }
+        public SeatPosition SeatPosition { get; private set; } = null!;
+        public Price Price { get; private set; } = null!;
+        public string TicketCode { get; private set; } = null!;
         public bool IsUsed { get; private set; }
 
         public DateTime? UsedAt { get; private set; }
